@@ -30,3 +30,4 @@ Punto de partida acordado en octubre de 2026. No está escrito en piedra: si alg
 | 2026-10-31 | Versión inicial |
 | 2026-10-31 | Links con prefijo por tipo: `/casas/slug` y `/servicios/slug`, sin ciudad ni número. Ya no se necesita la lista de palabras reservadas |
 | 2026-10-31 | Prefijo `casas` cambiado a `lugares`. Descartado dejar los lugares sin prefijo |
+| 2026-10-31 | Se continúa el [repo anterior](../03-repo-anterior/README.md): una sola app con el panel en `/admin` (sin monorepo por ahora), sin paquetes ni extras en el sistema. Ver el [plan de acción](../04-plan-de-accion/README.md) |

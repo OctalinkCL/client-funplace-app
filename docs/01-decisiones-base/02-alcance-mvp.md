@@ -2,6 +2,8 @@
 
 Primera versión: **solo link de reservas + panel**. Sin buscador público y sin pagos.
 
+Se construye sobre el [repo anterior](../03-repo-anterior/README.md), siguiendo el [plan de acción](../04-plan-de-accion/README.md).
+
 ## Qué entra
 
 ### `funplace.cl` · landing
@@ -11,27 +13,27 @@ Página simple que explica el producto **a los negocios** (no a los papás), par
 ### `funplace.cl/lugares/slug` y `funplace.cl/servicios/slug` · página pública del negocio
 
 - Fotos, descripción y ubicación (o comunas donde atiende, si es un servicio)
-- Paquetes y extras con precios
+- Capacidad máxima (casas) y precio "desde" informativo, opcional. Los paquetes se describen en el texto de la página
 - Calendario con disponibilidad real
-- Formulario de solicitud: fecha, bloque, espacio o cantidad de unidades, número de niños, extras, datos del papá (nombre, teléfono, correo) y comentario
+- Formulario de solicitud: fecha, bloque, nombre, teléfono, correo (opcional), niños, adultos (opcional), comuna del evento (solo servicios) y comentario. Es **solo información** para cotizar. Detalle en el [plan de acción](../04-plan-de-accion/README.md#formulario-del-papá)
 - Vista previa correcta al compartir en WhatsApp e Instagram (foto, nombre, descripción)
 
-### `panel.funplace.cl` · panel del negocio
+### `funplace.cl/admin` · panel del negocio
 
-- Login
-- Perfil del negocio: nombre, slug, fotos, descripción, dirección o comunas que cubre, WhatsApp
-- **Espacios o unidades:** salones de la casa, o unidades de un servicio (ej. 3 carritos)
+Por ahora vive en la misma app. `panel.funplace.cl` queda para más adelante.
+
+- Login (solo por invitación)
+- Perfil del negocio: nombre, slug, fotos, descripción, dirección o comunas que cubre, WhatsApp, capacidad máxima
 - **Bloques horarios:** ej. 11:00 a 14:00 y 16:00 a 19:00, por día de la semana
-- **Paquetes:** nombre, precio, capacidad, duración, qué incluye
-- **Extras:** carro de comida, animación, torta, etc., con precio
-- Bloquear fechas (vacaciones, eventos privados)
+- Bloquear un bloque en una fecha (vacaciones, eventos privados)
+- **Anotar reservas tomadas por fuera** (WhatsApp, Instagram): cuentan como confirmadas
 - Indicar si la casa **acepta proveedores externos**
 - **Bandeja de solicitudes:** ver, confirmar o rechazar
   - Botón para abrir WhatsApp con el mensaje listo para el papá (link `wa.me`)
 
 ### Avisos por correo
 
-- Al papá: solicitud recibida, confirmada o rechazada
+- Al papá (si dejó correo): solicitud recibida, confirmada o rechazada
 - Al negocio: nueva solicitud
 
 ## Qué no entra (todavía)
@@ -39,6 +41,9 @@ Página simple que explica el producto **a los negocios** (no a los papás), par
 | Funcionalidad | Cuándo |
 |---|---|
 | Buscador público para papás | Con unas 15 a 20 casas activas |
+| Paquetes, extras y opciones a elegir dentro del sistema | Después del piloto, si las casas lo piden |
+| Bloques que se cruzan y cantidad mayor a 1 (ej. 3 carritos) | Cuando entren los servicios con varias unidades |
+| Panel en `panel.funplace.cl` y monorepo | Cuando la app pública necesite quedar más liviana |
 | Pagos y abonos en línea | Etapa 3 |
 | Reseñas | Junto con el buscador |
 | Cobro de planes dentro del sistema | Después del piloto (mientras tanto, se cobra a mano) |
@@ -49,11 +54,14 @@ Página simple que explica el producto **a los negocios** (no a los papás), par
 
 ## Orden de construcción
 
-1. Modelo de datos (casas y servicios, con cantidad disponible desde el inicio)
-2. Panel: perfil, espacios o unidades, bloques, paquetes y extras
-3. Página pública + formulario de solicitud
-4. Bandeja de solicitudes + avisos por correo
-5. Vista previa para WhatsApp e Instagram
-6. Landing
-7. Piloto con 2 casas
-8. Servicios: piloto con la proveedora de carritos
+Ver el [plan de acción](../04-plan-de-accion/README.md): limpieza, arreglos de lo que hay y cambios nuevos. Después:
+
+1. Piloto con 2 casas
+2. Servicios: piloto con la proveedora de carritos
+
+## Registro de cambios
+
+| Fecha | Cambio |
+|---|---|
+| 2026-10-31 | Versión inicial |
+| 2026-10-31 | Se parte desde el repo anterior. Sin paquetes ni extras en el sistema; formulario solo informativo; reservas manuales; panel en `/admin` |

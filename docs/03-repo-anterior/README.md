@@ -74,24 +74,19 @@ El índice no puede depender de la hora actual: una pendiente vencida seguiría 
 
 Los riesgos 2, 3 y 4 se resuelven con la misma función que maneja las 48 horas.
 
-## Decisiones pendientes
+## Decisiones tomadas
 
-- [ ] **¿Mantenemos el modelo simple del repo para el piloto?** (1 bloque = 1 reserva, sin cruces, cupo 1). Propuesta: sí. Los bloques que se cruzan se resuelven a mano: al confirmar uno, la casa bloquea el otro. La cantidad mayor a 1 queda para cuando entren los carritos.
-- [ ] **¿Una sola app con `/admin` en vez de monorepo con `panel.funplace.cl`?** Propuesta: una sola app por ahora.
-- [ ] Según lo anterior, actualizar [02 · Disponibilidad](../02-disponibilidad/README.md) y el [alcance del MVP](../01-decisiones-base/02-alcance-mvp.md).
+- [x] **Modelo simple del repo para el piloto:** 1 bloque = 1 reserva, sin cruces y con cupo 1. Si dos bloques se cruzan, la casa bloquea el otro a mano al confirmar. La cantidad mayor a 1 queda para cuando entren los carritos.
+- [x] **Una sola app con `/admin`.** El monorepo y `panel.funplace.cl` quedan para más adelante.
+- [x] Actualizados [02 · Disponibilidad](../02-disponibilidad/README.md) y el [alcance del MVP](../01-decisiones-base/02-alcance-mvp.md).
 
-## Orden sugerido para retomarlo
+## Cómo retomarlo
 
-1. Revisar el proyecto de Supabase y exportar el esquema al repo.
-2. Revisar las reglas de `bookings` (riesgo 2).
-3. Función de Postgres para crear solicitudes: validaciones, 48 horas, límite por teléfono (riesgos 2 a 4).
-4. Captcha en el formulario público.
-5. Cambiar `/espacios/` por `/lugares/` y `/servicios/`.
-6. Vista previa para WhatsApp e Instagram.
-7. Piloto.
+Ver el [plan de acción](../04-plan-de-accion/README.md).
 
 ## Registro de cambios
 
 | Fecha | Cambio |
 |---|---|
 | 2026-10-31 | Versión inicial del análisis |
+| 2026-10-31 | Decisiones tomadas; el orden de trabajo pasa al plan de acción |

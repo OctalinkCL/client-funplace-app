@@ -2,7 +2,13 @@
 
 Cómo calcula FunPlace qué fechas y bloques puede reservar un papá, y cómo se ocupan con las solicitudes. Se basa en cómo lo resuelven otras herramientas (Cal.com, Calendly, Airbnb y programas de arriendo de inflables) y en las [decisiones base](../01-decisiones-base/README.md).
 
-**Estado:** propuesta (octubre de 2026). Falta validar con las casas del piloto lo de las [solicitudes pendientes](03-solicitudes-pendientes.md).
+**Estado:** referencia. Para el piloto se usa un modelo más simple, el del [repo anterior](../03-repo-anterior/README.md):
+
+- **1 bloque = 1 reserva**, sin cruces entre bloques y con cupo 1. El índice único de la base de datos impide las reservas dobles.
+- **Las pendientes apartan el bloque 48 horas.** Si nadie confirma, se liberan solas, sin correos ni tareas programadas.
+- **Sin paquetes ni opciones en el sistema.** Lo que ingresa el papá es solo información.
+
+Lo que sigue en esta carpeta (cruces, cantidad mayor a 1, minutos antes y después, festivos, paquetes) queda como diseño para cuando haga falta. El detalle de lo que se construye ahora está en el [plan de acción](../04-plan-de-accion/README.md).
 
 ## Índice
 
@@ -33,3 +39,4 @@ Cómo calcula FunPlace qué fechas y bloques puede reservar un papá, y cómo se
 |---|---|
 | 2026-10-31 | Versión inicial (propuesta) |
 | 2026-10-31 | Ajustes con 4 casas reales: cruces entre bloques, inicio + duración, medianoche, minutos antes y después, festivos, paquetes con duración y opciones, precios informativos |
+| 2026-10-31 | Pasa a referencia. Para el piloto, modelo simple del repo anterior: 1 bloque = 1 reserva, pendientes con 48 horas y sin paquetes |

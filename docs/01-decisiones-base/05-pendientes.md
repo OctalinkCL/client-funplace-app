@@ -18,10 +18,10 @@
 
 ## Técnico
 
-- [ ] Modelo de datos: negocios, espacios o unidades, bloques, paquetes, extras, solicitudes, slugs anteriores
-- [ ] Crear el monorepo (`apps/web`, `apps/panel`, `packages/ui`, `packages/shared`)
-- [ ] Crear el proyecto en Supabase y los 2 proyectos en Vercel
-- [ ] Configurar los dominios `funplace.cl` y `panel.funplace.cl`
+Las tareas técnicas están en el [plan de acción](../04-plan-de-accion/README.md). Además:
+
+- [ ] Revisar que el proyecto de Supabase del repo anterior siga activo
+- [ ] Configurar el dominio `funplace.cl` en Vercel
 
 ## Preguntas abiertas
 
@@ -30,5 +30,10 @@
 - ¿Límite de cambios de slug?
 - ¿Los servicios entran a las 4 a 6 semanas o se adelantan si la proveedora está lista?
 - ¿Qué pasarela de pagos usar en el futuro?
-- ¿Una solicitud pendiente ocupa el cupo? ¿Con cuántas horas de plazo? (propuesta: sí, 48 h · ver [solicitudes pendientes](../02-disponibilidad/03-solicitudes-pendientes.md))
 - ¿Anticipación mínima y máximo hacia adelante por defecto? (propuesta: 3 días y 6 meses)
+
+## Resueltas
+
+- ~~¿Una solicitud pendiente ocupa el cupo?~~ Sí, por 48 horas fijas. Si nadie confirma, se libera sola (31 de octubre de 2026)
+- ~~¿Partir de cero o continuar el repo anterior?~~ Continuar ([análisis](../03-repo-anterior/README.md))
+- ~~¿Paquetes y extras en el formulario?~~ No. Lo que ingresa el papá es solo información para cotizar

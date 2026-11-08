@@ -81,3 +81,5 @@ Reglas de Row Level Security (RLS) en Supabase: cada negocio solo ve y edita sus
 ## Costo estimado del piloto
 
 Prácticamente **$0 al mes** con los planes gratuitos de Supabase, Vercel, Resend y Turnstile, más el dominio que ya está comprado.
+
+Cuando el piloto tenga datos reales, conviene pasar a **Supabase Pro (US$25 al mes)**: no se pausa por inactividad y tiene respaldos diarios. Se descartó una máquina virtual propia: ahorra poco y suma trabajo de mantención. Ver [infraestructura](../04-plan-de-accion/README.md#infraestructura).

@@ -12,13 +12,23 @@ Cómo pasamos del [repo anterior](../03-repo-anterior/README.md) a lo que necesi
 - **Flujo:** la solicitud aparta el bloque 48 horas, la casa confirma cuando recibe el abono, y si no confirma se libera sola, sin correos ni tareas programadas. Detalle en el [repo anterior](../03-repo-anterior/README.md#flujo-acordado-revisión-del-31-de-octubre).
 - **Lo que ingresa el papá es solo información** para que el negocio cotice. No calcula precios ni cambia la disponibilidad. Ver [formulario del papá](#formulario-del-papá).
 
+## Infraestructura
+
+**Decisión (8 de noviembre de 2026): nos quedamos en Supabase.**
+
+- **La base de datos anterior se perdió.** Lo más probable es que el proyecto gratis se haya pausado por inactividad y después ya no se pudiera restaurar. El problema de fondo fue que el esquema no estaba en el repo. Desde ahora, **todo cambio a la base de datos va como migración** en `supabase/migrations/`.
+- **Desarrollo:** proyecto gratis. Si se pausa o se pierde, se crea otro y se aplican las migraciones.
+- **Piloto con datos reales:** pasar a Supabase Pro (US$25 al mes), que no se pausa y tiene respaldos diarios. Alternativa a $0: seguir gratis con un respaldo nocturno propio desde GitHub.
+- **Descartado: otra plataforma** (Firebase, Appwrite, PocketBase, Neon). Habría que reescribir el login, las fotos y la seguridad.
+- **Descartado: máquina virtual propia.** Ahorra unos US$20 al mes, pero tendríamos que hacer nosotros los respaldos, las actualizaciones, el monitoreo y la recuperación ante caídas. No vale la pena para un equipo chico.
+
 ## Fase 1 · Limpieza
 
 Ordenar la base sin cambiar cómo funciona.
 
 | # | Tarea | Detalle |
 |---|---|---|
-| 1.1 | **Exportar el esquema de Supabase al repo** | Revisar que el proyecto siga activo. Llevar tablas, índices, reglas RLS y funciones a `supabase/migrations/`. Generar los tipos de TypeScript desde la base. Sin esto no podemos revisar ni repetir la base de datos |
+| 1.1 | **Reconstruir el esquema como migraciones** | La base de datos anterior se perdió. Se reconstruye desde el código en `supabase/migrations/`, con los arreglos de la fase 2 incluidos desde el principio. Proyecto nuevo y gratis en Supabase (región São Paulo) para desarrollo. Generar los tipos de TypeScript desde la base. Ver [infraestructura](#infraestructura) |
 | 1.2 | **Marcar el punto de partida** | Tag `v0-marketplace` en `main` antes de borrar nada, para recuperar el código de la etapa 2 cuando llegue |
 | 1.3 | **Quitar lo que no es de esta etapa** | Home tipo buscador, listado `/espacios` con filtros, destacados (`is_featured`) y sección de planes del home. Queda en el historial de git |
 | 1.4 | **Ordenar la documentación** | `CLAUDE.md` corto que apunte a `docs/`. Borrar `PENDIENTES.md` (todo resuelto) y `RESERVAS_VISTA.md` (ya implementado) |
@@ -121,3 +131,5 @@ Lo que ingresa el papá **es solo información** para que el negocio cotice. No 
 | Fecha | Cambio |
 |---|---|
 | 2026-10-31 | Versión inicial |
+| 2026-10-31 | Revisión de estilos fuera de shadcn-vue y Tailwind |
+| 2026-11-08 | Se perdió la base de datos: la tarea 1.1 pasa a reconstruir el esquema. Decisión de infraestructura: seguir en Supabase |

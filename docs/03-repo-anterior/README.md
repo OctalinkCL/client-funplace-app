@@ -64,7 +64,7 @@ El índice no puede depender de la hora actual: una pendiente vencida seguiría 
 ## Riesgos a revisar antes de seguir
 
 1. **Las migraciones no están en el repo.** El esquema real solo vive en Supabase. El del `CLAUDE.md` está desactualizado: le faltan `kind`, `booking_number`, el índice único, los datos de contacto y más. Además, los proyectos gratis de Supabase se pausan por inactividad.
-   → Revisar que el proyecto siga vivo y **exportar el esquema al repo** como migraciones.
+   → ~~Revisar que el proyecto siga vivo y exportar el esquema.~~ **Se confirmó el 8 de noviembre de 2026: la base de datos se perdió.** El esquema se reconstruye desde el código como migraciones (tarea 1.1 del [plan de acción](../04-plan-de-accion/README.md)).
 2. **Posible fuga de datos de los papás.** La página pública lee la tabla de reservas con `select('*')`. Si en Supabase existe una regla de lectura pública, cualquiera puede ver nombre, correo y teléfono de todos los clientes. Si no existe, el calendario público no ve las reservas y muestra todo libre.
    → Revisar las reglas de `bookings` en Supabase. La página pública solo debería recibir fecha, bloque y si está ocupado.
 3. **La clave secreta de los correos es pública.** `VITE_INTERNAL_SECRET` queda dentro del JavaScript que descarga el navegador, así que cualquiera puede llamar a la función de correos.

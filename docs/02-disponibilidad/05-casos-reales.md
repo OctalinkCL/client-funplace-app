@@ -2,6 +2,8 @@
 
 Afiches y listas de precios de casas reales, usados para probar el modelo. **Los precios no importan para la lógica**: cada casa los define y cambian seguido (ej. promociones de temporada). Lo que importa es **cómo organizan sus horarios y paquetes**.
 
+> **Nota (17 de diciembre de 2026):** los "ajustes" de este documento se hicieron para el modelo anterior de bloques. El modelo vigente es [turnos por salón](02-modelo-para-funplace.md): sin turnos que se cruzan, sin minutos antes y después y sin tabla de feriados. Los casos siguen sirviendo como referencia.
+
 ## Casas revisadas
 
 | Casa | Qué muestra |
@@ -25,7 +27,7 @@ Casa A, sábado:
 
 Si se pide 15:00–18:00, ya no se puede vender 16:00–20:00.
 
-**Ajuste:** los cupos no se cuentan por bloque, sino por **horario que se cruza**. Un bloque está ocupado si el salón ya tiene una solicitud cuyo horario se cruza con el suyo. Ver [modelo](02-modelo-para-funplace.md#horario-ocupado-y-cruces).
+**Ajuste:** los cupos no se cuentan por bloque, sino por **horario que se cruza**. Un bloque está ocupado si el salón ya tiene una solicitud cuyo horario se cruza con el suyo. (Descartado en el modelo vigente: los turnos de un día no se cruzan. Ver [modelo](02-modelo-para-funplace.md#descartado).)
 
 ### 2. Cada casa agrupa los días a su manera
 

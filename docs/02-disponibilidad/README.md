@@ -1,37 +1,31 @@
 # 02 · Disponibilidad y agendamiento
 
-Cómo calcula FunPlace qué fechas y bloques puede reservar un papá, y cómo se ocupan con las solicitudes. Se basa en cómo lo resuelven otras herramientas (Cal.com, Calendly, Airbnb y programas de arriendo de inflables) y en las [decisiones base](../01-decisiones-base/README.md).
+Cómo calcula FunPlace qué puede reservar un papá, y cómo se ocupa con las solicitudes.
 
-**Estado:** referencia. Para el piloto se usa un modelo más simple, el del [repo anterior](../03-repo-anterior/README.md):
-
-- **1 bloque = 1 reserva**, sin cruces entre bloques y con cupo 1. El índice único de la base de datos impide las reservas dobles.
-- **Las pendientes apartan el bloque 48 horas.** Si nadie confirma, se liberan solas, sin correos ni tareas programadas.
-- **Sin paquetes ni opciones en el sistema.** Lo que ingresa el papá es solo información.
-
-Lo que sigue en esta carpeta (cruces, cantidad mayor a 1, minutos antes y después, festivos, paquetes) queda como diseño para cuando haga falta. El detalle de lo que se construye ahora está en el [plan de acción](../04-plan-de-accion/README.md).
+**Estado:** decisión (17 de diciembre de 2026): **recursos con arriendo por turnos o por día**. El detalle está en el [modelo para FunPlace](02-modelo-para-funplace.md). Es un MVP: partimos simple y mejoramos con el piloto.
 
 ## Índice
 
-1. [Cómo lo hacen otros](01-como-lo-hacen-otros.md): los 3 modelos de disponibilidad más comunes
-2. [Modelo para FunPlace](02-modelo-para-funplace.md): bloques con cupo, cálculo en capas y qué se guarda
-3. [Solicitudes pendientes](03-solicitudes-pendientes.md): si una solicitud sin confirmar ocupa el cupo o no
-4. [Cuidados técnicos](04-cuidados-tecnicos.md): reservas dobles, zona horaria y consultas del calendario
-5. [Casos reales](05-casos-reales.md): afiches de casas reales y los ajustes que generaron
+1. [Cómo lo hacen otros](01-como-lo-hacen-otros.md): los 3 modelos de disponibilidad más comunes (referencia)
+2. [Modelo para FunPlace](02-modelo-para-funplace.md): recursos, arriendo por turnos y por día, varios recursos por solicitud y pantallas
+3. [Solicitudes pendientes](03-solicitudes-pendientes.md): por qué una solicitud aparta lo pedido 48 horas
+4. [Cuidados técnicos](04-cuidados-tecnicos.md): reservas dobles, vencidas, zona horaria y datos
+5. [Casos reales](05-casos-reales.md): afiches de casas reales (referencia del modelo anterior)
 
-## Resumen en 10 líneas
+## Resumen
 
-- Hay 3 modelos comunes: **horario con horas calculadas** (Cal.com), **bloques fijos con cupo** (escape rooms, tours) e **inventario por cantidad en un rango de tiempo** (arriendo de inflables).
-- FunPlace usa **bloques fijos con cupo** para todo en el MVP: casas y servicios.
-- Más adelante, los servicios a domicilio pueden pasar al modelo de inventario, con tiempo de traslado.
-- La disponibilidad **se calcula, no se guarda**. Solo se guardan reglas (bloques, fechas bloqueadas) y reservas.
-- El cálculo va en capas: regla semanal → fechas bloqueadas → anticipación → cupos ocupados.
-- Los bloques de un salón se pueden cruzar (3 y 4 horas), así que los cupos se cuentan por **horario que se cruza**, no por bloque: `libres = cantidad − solicitudes cuyo horario ocupado se cruza`.
-- Un bloque se guarda como **inicio + duración**, aplica a varios días y puede pasar la medianoche (22:00–02:00). Tiene minutos antes ("se entrega 9:30") y después (limpieza).
-- Los festivos se tratan como día normal o como domingo, según el negocio. **Los precios son solo informativos.**
-- Cada solicitud guarda una **copia de su inicio, término y horario ocupado**, para que un cambio de bloques no la mueva.
-- Propuesta: una solicitud **pendiente ocupa el cupo por 48 horas**. Si nadie la confirma, deja de contar sola, sin tareas programadas.
-- La base de datos impide las reservas dobles: bloquea el espacio, cuenta los cupos y guarda, todo en un solo paso.
-- Los bloques se guardan en **hora local de Chile** (`America/Santiago`), no en UTC.
+- **Un negocio tiene recursos:** lo que se arrienda (salones en una casa, carros en SweetFood). Cada recurso tiene su calendario.
+- **Dos formas de arrendar, por negocio:**
+  - **Por turnos (casas):** horario semanal con turnos que se arriendan completos, como lunes de 10:00 a 13:00 y de 14:00 a 16:00. Los turnos de un día no se cruzan y pueden pasar la medianoche.
+  - **Por día (SweetFood, centros de eventos):** se arrienda el día completo, con 1 evento por día por recurso. El papá informa la hora de su evento.
+- **El papá puede pedir uno o varios recursos en una sola solicitud.** Se guarda todo o nada.
+- **Fechas anuladas:** cerrar días o cambiar sus turnos. Los festivos son días normales.
+- **El negocio puede bloquear** un turno o un día puntual.
+- **Libre =** lo que se arrienda ese día − lo que ya empezó − lo ocupado por confirmadas, pendientes vigentes o bloqueos.
+- **Una solicitud aparta lo pedido 48 horas.** Si nadie la confirma, vence sola, sin tareas programadas.
+- **Cambiar el horario no mueve las reservas.**
+- **La base de datos impide que dos reservas del mismo recurso se crucen**, aunque lleguen al mismo tiempo.
+- **No los maneja la plataforma:** limpieza, traslado, llegar antes, anticipación, feriados, paquetes y precios totales.
 
 ## Registro de cambios
 
@@ -40,3 +34,5 @@ Lo que sigue en esta carpeta (cruces, cantidad mayor a 1, minutos antes y despu�
 | 2026-10-31 | Versión inicial (propuesta) |
 | 2026-10-31 | Ajustes con 4 casas reales: cruces entre bloques, inicio + duración, medianoche, minutos antes y después, festivos, paquetes con duración y opciones, precios informativos |
 | 2026-10-31 | Pasa a referencia. Para el piloto, modelo simple del repo anterior: 1 bloque = 1 reserva, pendientes con 48 horas y sin paquetes |
+| 2026-12-17 | Decisión: **turnos por salón**. Reemplaza los bloques |
+| 2026-12-17 | **Recursos con arriendo por turnos o por día** y solicitudes con varios recursos (caso SweetFood) |

@@ -1,57 +1,88 @@
 # Cuidados técnicos
 
-Completa los cuidados que ya están en el [stack técnico](../01-decisiones-base/03-stack-tecnico.md#cuidados-técnicos-desde-el-día-uno).
+Cómo se construye el [modelo de recursos con arriendo por turnos o por día](02-modelo-para-funplace.md) para que la disponibilidad sea exacta. Completa los cuidados del [stack técnico](../01-decisiones-base/03-stack-tecnico.md#cuidados-técnicos-desde-el-día-uno).
+
+## Un solo motor para las dos formas de arrendar
+
+**Por dentro, un día es un turno de 00:00 a 00:00 del día siguiente.** Así, el arriendo por turnos y el arriendo por día usan las mismas tablas, el mismo cálculo y la misma protección contra reservas dobles. La diferencia queda solo en las pantallas:
+
+- En arriendo por día, el panel no muestra horas.
+- En arriendo por día, el formulario pide la hora del evento, que se guarda solo como información.
+
+## Una sola fuente de verdad
+
+La disponibilidad **se calcula, no se guarda**. Solo se guardan el horario, las fechas anuladas y las reservas.
+
+El cálculo vive en **una función de Postgres**. La usan:
+
+- el calendario público (mes y día),
+- el calendario del panel, y
+- la función que crea solicitudes.
+
+Así, lo que ve el papá y lo que revisa la base de datos al guardar nunca se contradicen. El navegador no calcula disponibilidad, solo la muestra.
 
 ## Reservas dobles
 
-La solicitud se crea con una **función de Postgres**, en un solo paso:
+Una **solicitud** tiene una o más **ocupaciones**: una por recurso pedido, todas con el mismo horario.
 
-1. **Bloquear la fila del espacio** (`SELECT … FOR UPDATE`). Si llega otra solicitud para el mismo espacio al mismo tiempo, espera a que termine la primera.
-2. **Revisar las 4 capas** del [cálculo](02-modelo-para-funplace.md#cómo-se-calcula): bloque válido ese día, fecha no bloqueada, anticipación y cupos.
-3. **Contar las solicitudes del espacio cuyo horario ocupado se cruza** con el del bloque pedido (confirmadas + pendientes con menos de 48 horas). Con rangos de Postgres es una sola condición: `tsrange(ocupa_desde, ocupa_hasta) && tsrange(:desde, :hasta)`.
-4. Si alcanza, **guardar la solicitud**. Si no, devolver un error claro ("este horario se acaba de ocupar").
+**La base de datos impide que dos ocupaciones del mismo recurso se crucen**, con una restricción de exclusión de Postgres (`EXCLUDE USING gist`) sobre el horario `[inicio, término)` de cada ocupación.
 
-Funciona igual con cantidad 1 o cantidad 3.
+- **Aplica a las ocupaciones que ocupan el recurso:** pendientes, confirmadas y bloqueos.
+- **No aplica a las rechazadas, canceladas ni vencidas,** ni a las anotadas como **excepción** (el segundo evento del día de SweetFood).
+- **Cada ocupación lleva una copia del estado de su solicitud**, porque la restricción solo puede mirar su propia fila. Las funciones mantienen esa copia al día.
+- **Los bloqueos son solicitudes de tipo `bloqueo`**, sin datos del papá. Así la misma restricción los cubre.
+- **Una solicitud con varios recursos se guarda en un solo paso.** Si una ocupación choca, no se guarda ninguna.
+- **Funciona aunque lleguen dos solicitudes al mismo tiempo:** Postgres rechaza la segunda y la pantalla muestra "este horario se acaba de ocupar".
+- **El rango es medio abierto,** así que de 10:00 a 13:00 y de 13:00 a 16:00 no chocan.
 
-**Confirmar también revisa los cupos:** al confirmar una solicitud vencida, la función vuelve a contar, por si otra solicitud ocupó el cupo entretanto.
+### Pendientes vencidas
 
-**Alternativa descartada por ahora:** una restricción de exclusión de Postgres (`EXCLUDE USING gist`) impide que dos reservas se crucen, pero solo sirve para cantidad 1. Bloquear y contar sirve para ambos casos. Un índice GiST sobre el horario ocupado sí conviene, para que la búsqueda de cruces sea rápida.
+La restricción no puede mirar la hora actual, así que una pendiente vieja seguiría ocupando el recurso. Lo resuelve la función que crea solicitudes:
+
+1. Revisa que cada recurso pedido se arriende en ese horario (horario semanal o fecha anulada) y que no haya empezado.
+2. Marca como `vencida` las pendientes de esos recursos que se cruzan con lo pedido y que ya cumplieron 48 horas o llegaron a su inicio.
+3. Revisa el límite de 2 pendientes por teléfono en el negocio.
+4. Guarda la solicitud como `pendiente`, con una ocupación por recurso.
+
+Todo en un solo paso. No hacen falta tareas programadas. El paso 2 también se hace al bloquear y al anotar una reserva desde el panel. El panel muestra como vencida cualquier pendiente que cumpla la condición, aunque todavía no se haya marcado.
+
+**Confirmar una vencida** pasa por otra función: la vuelve a `confirmada` solo si la restricción lo permite, es decir, si nadie ocupó el recurso entretanto.
 
 ## Zona horaria
 
-- Los bloques se guardan como **hora local**: `time` (16:00) + duración en minutos + días de la semana. Así un bloque de 22:00 a 02:00 no tiene una hora de término "menor" que la de inicio.
-- Las solicitudes guardan inicio, término y horario ocupado como `timestamp` local (fecha y hora, sin zona), porque pueden terminar al día siguiente.
-- **Cambio de hora en Chile:** ocurre a la medianoche de un sábado. Un bloque de 22:00 a 02:00 esa noche dura en realidad 3 o 5 horas. Al guardar hora local, se sigue mostrando "22:00 a 02:00", que es lo que la casa espera. Se acepta como caso borde, dos veces al año.
-- La zona del negocio queda explícita: `America/Santiago`. Cal.com hace lo mismo: cada horario tiene su propia zona.
-- **No guardar los bloques como un instante en UTC.** "16:00 en Chile" equivale a una hora UTC distinta en verano y en invierno. Guardado como hora local, el cambio de hora no lo mueve.
-- Solo se convierte a instante (`timestamptz`) cuando hace falta comparar con "ahora", por ejemplo para la anticipación mínima o el plazo de 48 horas.
+- **Los turnos del horario se guardan en hora local:** día de la semana, inicio y término como `time`. Si el término es menor o igual que el inicio, el turno termina al día siguiente (00:00 a 00:00 es un día completo).
+- **Las ocupaciones guardan inicio y término como `timestamp` local** (fecha y hora, sin zona), porque pueden terminar al día siguiente.
+- **La zona del negocio queda explícita:** `America/Santiago`. Solo se convierte a instante cuando hay que comparar con "ahora": si ya empezó, o si pasaron las 48 horas.
+- **No se guardan los turnos en UTC.** "10:00 en Chile" es otra hora UTC en verano y en invierno.
+- **Cambio de hora:** pasa a la medianoche de un sábado. Un turno nocturno esa noche dura una hora más o menos de lo que muestra. Se acepta como caso borde.
 
 ## Consultas del calendario público
 
-La página pública (`funplace.cl/lugares/slug` o `funplace.cl/servicios/slug`) necesita 2 consultas:
-
 | Consulta | Para qué | Devuelve |
 |---|---|---|
-| **Mes** | Pintar el calendario | Por cada día del mes: si tiene algún bloque libre |
-| **Día** | Al tocar una fecha | Cada bloque con su espacio y sus cupos libres |
+| **Mes** | Pintar el calendario | Por cada día del mes, si tiene algo libre para los recursos marcados |
+| **Día** | Al tocar una fecha | Los turnos (o el día) libres para todos los recursos marcados |
 
-Ambas usan la misma función de Postgres (ej. `disponibilidad(negocio, desde, hasta)`) para que el cálculo esté en **un solo lugar**. Así, lo que ve el papá y lo que revisa la base de datos al guardar no se contradicen.
-
-La lógica se puede repetir en `packages/shared` solo para mostrar cosas en pantalla. **La que manda es la de la base de datos.**
+Ambas salen de la misma función. **El público nunca lee las solicitudes:** solo recibe lo que está libre, sin nombres, teléfonos ni correos de los papás.
 
 ## Datos que se necesitan
 
-Resumen para el modelo de datos (pendiente en [pendientes](../01-decisiones-base/05-pendientes.md#técnico)):
-
-| Tabla | Campos clave para la disponibilidad |
+| Tabla | Campos clave |
 |---|---|
-| Negocios | Zona horaria, anticipación mínima, máximo hacia adelante, horas de plazo para responder, festivos como (normal o domingo), permite solo espacio |
-| Espacios o unidades | Negocio, nombre, cantidad, capacidad de personas |
-| Bloques | Espacio, días de la semana (lista), hora de inicio, duración en minutos, minutos antes, minutos después, precio informativo, activo |
-| Feriados | Fecha, nombre (común a todos los negocios) |
-| Fechas bloqueadas | Negocio, espacio (opcional), desde, hasta, motivo |
-| Paquetes | Negocio, nombre, descripción, duración (opcional), capacidad, precio informativo, vigente desde y hasta (opcional) |
-| Grupos de opciones | Paquete, nombre, mínimo, máximo, opciones |
-| Solicitudes | Espacio, bloque, paquete, opciones elegidas, temática, niños, adultos, inicio, término, ocupa desde, ocupa hasta, cantidad, estado, fecha de creación |
+| Negocios | Slug, tipo (`lugar` o `servicio`), forma de arrendar (`turnos` o `dia`), zona horaria |
+| Recursos | Negocio, nombre, precio informativo, capacidad de personas (opcional), orden, activo |
+| Turnos semanales | Recurso, día de la semana (0 = domingo), inicio, término. En arriendo por día: 00:00 a 00:00 |
+| Fechas anuladas | Negocio, recurso (vacío = todo el negocio), desde, hasta, cerrada o con turnos propios |
+| Turnos de fecha anulada | Fecha anulada, inicio, término |
+| Solicitudes | Negocio, tipo (`solicitud`, `manual`, `bloqueo`), estado, datos del papá, hora del evento (arriendo por día), comuna, niños, adultos, comentario, número de solicitud, fecha de creación |
+| Ocupaciones | Solicitud, recurso, inicio, término, estado (copia), excepción |
 
-Estados de una solicitud: `pendiente`, `confirmada`, `rechazada`, `cancelada`. "Vencida" no se guarda: es una pendiente con más de 48 horas.
+**Estados de una solicitud:** `pendiente`, `confirmada`, `rechazada`, `cancelada` y `vencida`.
+
+## Registro de cambios
+
+| Fecha | Cambio |
+|---|---|
+| 2026-10-31 | Versión inicial: bloquear la fila del espacio y contar cupos |
+| 2026-12-17 | Turnos por salón: restricción de exclusión por salón, bloqueos en la tabla de reservas y vencidas marcadas al crear una solicitud |
+| 2026-12-17 | Recursos y arriendo por día (un día = turno de 00:00 a 00:00), solicitudes con varias ocupaciones y excepciones fuera de la restricción |

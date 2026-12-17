@@ -1,103 +1,178 @@
 # Modelo para FunPlace
 
-## Decisión: bloques fijos con cupo para todo en el MVP
+**Decisión (17 de diciembre de 2026): recursos con dos formas de arrendar, por turnos y por día.** Reemplaza los bloques del repo anterior y la propuesta de bloques con cupo y cruces. La versión anterior de este documento queda en el historial de git.
 
-| Negocio | Espacio o unidad | Cantidad | Bloques |
-|---|---|---|---|
-| Casa con 1 salón | Salón | 1 | Ej. sábado 11:00–14:00 y 16:00–19:00 |
-| Casa Pro con 3 salones | Cada salón por separado | 1 cada uno | Cada salón con sus bloques |
-| Proveedora de carritos | Carrito | 3 | Ej. sábado 12:00–16:00 |
+Es un MVP: partimos con lo mínimo que sirve a las casas y a SweetFood, y mejoramos con lo que aprendamos en el piloto (ver [para después](#para-después)).
 
-Así se cumple lo acordado en las [decisiones base](../01-decisiones-base/03-stack-tecnico.md): **la misma lógica sirve para cantidad 1 y cantidad 3**.
+## La idea
 
-**Más adelante:** si los servicios a domicilio necesitan que el papá elija la hora libremente, solo ellos pasan al modelo de inventario con tiempo de traslado (ver [cómo lo hacen otros](01-como-lo-hacen-otros.md#3-inventario-por-cantidad-en-un-rango-de-tiempo)). Las casas siguen igual.
+- **Un negocio** (su página y su slug) tiene uno o más **recursos**: lo que se arrienda. En una casa son los salones; en SweetFood, los carros. En pantalla se usa el nombre que corresponde a cada negocio.
+- **Cada recurso tiene su propio calendario** y se reserva por separado.
+- **El papá puede pedir uno o varios recursos** del mismo negocio en una sola solicitud.
+- **Cada negocio arrienda de una de dos formas:**
 
-## Cómo se calcula
-
-Para cada fecha, bloque y espacio se aplican estas capas **en este orden**:
-
-| # | Capa | Pregunta | Si la respuesta es "no" |
-|---|---|---|---|
-| 1 | Regla semanal | ¿Este espacio tiene este bloque ese día de la semana? (si la fecha es feriado, según cómo trate los festivos el negocio: como día normal o como domingo) | No existe |
-| 2 | Fechas bloqueadas | ¿La fecha (o el espacio ese día) está libre de bloqueos? | No disponible |
-| 3 | Anticipación | ¿Está entre la anticipación mínima y el máximo hacia adelante? | No se muestra |
-| 4 | Cupos | ¿`cantidad − solicitudes cuyo horario ocupado se cruza con el del bloque` es mayor que 0? | Lleno |
-
-Si pasa las 4 capas, el bloque se muestra con sus cupos libres.
-
-### Horario ocupado y cruces
-
-Los bloques de un mismo salón se pueden cruzar. Ejemplo real (ver [casos reales](05-casos-reales.md#1-los-bloques-de-un-mismo-salón-se-cruzan)): un salón ofrece 15:00–18:00 (3 horas) y 16:00–20:00 (4 horas). Si alguien pide el primero, el segundo ya no está disponible.
-
-Por eso los cupos **no se cuentan por bloque**, sino por horario:
-
-```
-horario ocupado = [inicio − minutos antes, término + minutos después]
-```
-
-- **Minutos antes:** ej. "se entrega 30 minutos antes".
-- **Minutos después:** tiempo de limpieza.
-
-Un bloque está ocupado si el espacio ya tiene solicitudes que ocupan cupo y cuyo horario ocupado se cruza con el suyo.
-
-- **Cantidad 1** (salones): el cálculo es exacto.
-- **Cantidad mayor** (ej. 3 carritos): se cuentan todas las solicitudes que se cruzan. Es una aproximación conservadora: nunca promete de más, aunque a veces puede mostrar lleno un bloque que tenía una unidad libre. Suficiente para el MVP.
-
-### Bloques que pasan la medianoche
-
-Un bloque puede ir de 22:00 a 02:00. Por eso se guarda como **hora de inicio + duración**. La solicitud guarda inicio y término con fecha y hora, así que puede terminar al día siguiente. El tipo de día (y si es feriado) lo define la **fecha de inicio**.
-
-### Reglas de anticipación (a configurar por negocio)
-
-| Regla | Ejemplo | Por qué |
+| | Por turnos | Por día |
 |---|---|---|
-| Anticipación mínima | 3 días | La casa necesita tiempo para preparar el cumpleaños |
-| Máximo hacia adelante | 6 meses | Que nadie reserve con un año de anticipación sin que la casa tenga precios definidos |
+| Quién lo usa | Casas de cumpleaños | SweetFood (carros) y centros de eventos que arriendan la jornada |
+| Qué configura el negocio | Horario semanal con turnos | Qué días de la semana trabaja |
+| Qué elige el papá | Un turno libre ("10:00 a 13:00") | Un día libre |
+| Hora del evento | La define el turno | La escribe el papá; es **solo información** |
+| Eventos por recurso | 1 por turno | 1 por día |
 
-Valores por defecto sugeridos: 3 días y 6 meses. Hay que preguntarlo en el piloto.
+## Arriendo por turnos
 
-### Fechas bloqueadas
+Una casa de cumpleaños no atiende una cita cada 45 minutos, como una consulta. Arrienda **turnos completos**.
 
-- Pueden bloquear **todo el negocio** (vacaciones) o **un espacio** (el salón 2 está en reparación).
-- Opcional: bloquear solo un bloque de una fecha (ej. "el sábado 14 en la mañana tengo un evento privado"). Para no complicar el MVP, se puede resolver creando una reserva manual desde el panel.
+Ejemplo: Casa Limón tiene los lunes de 10:00 a 13:00 y de 14:00 a 16:00. Un cumpleaños en la mañana arrienda el turno de 10:00 a 13:00 entero.
 
-## Qué se guarda y qué no
+- **Un turno va de una hora de inicio a una hora de término**, por día de la semana.
+- **Se arrienda completo.** El papá no elige la hora de inicio ni la duración.
 
-**Se guarda:**
-- **Espacios o unidades** con su cantidad y su capacidad de personas
-- **Bloques:** espacio, días de la semana (varios a la vez), hora de inicio, duración, minutos antes, minutos después y precio informativo opcional
-- **Feriados de Chile** (tabla común a todos los negocios)
-- **Fechas bloqueadas**
-- **Paquetes:** duración opcional, capacidad, descripción, precio informativo opcional, vigencia opcional y grupos de opciones a elegir
-- **Solicitudes:** bloque, espacio, paquete, opciones elegidas, niños, adultos, cantidad pedida, estado y **una copia del inicio y del término (fecha y hora) y del horario ocupado**
+### Horario semanal
 
-**No se guarda:**
-- La lista de fechas u horas disponibles. Se calcula cada vez que se pide, igual que en Cal.com y Calendly. Así nunca queda desactualizada.
+```
+Horario · Salón Principal
+[on]  Lunes      10:00 – 13:00  ✕                  [+] [copiar]
+                 14:00 – 16:00  ✕
+[on]  Martes     10:00 – 13:00  ✕                  [+] [copiar]
+                 14:00 – 16:00  ✕
+[off] Domingo    No se arrienda                     [+] [copiar]
+```
 
-### Por qué copiar la hora en la solicitud
+- **Un interruptor por día:** si está apagado, ese día no se arrienda.
+- **Uno o más turnos por día**, cada uno con hora de inicio y de término.
+- **Los turnos de un mismo día no se cruzan.** El panel no deja guardar 10:00–14:00 junto con 13:00–16:00.
+- **El espacio entre turnos** (13:00 a 14:00 en el ejemplo) es el tiempo de limpieza. Lo decide la casa.
+- **Botón copiar:** pasa los turnos de un día a otros días.
+- **Copiar horario de otro recurso:** sirve porque los salones de una casa suelen tener el mismo horario.
+- **Los turnos no llevan nombre.** Se muestran por su hora: "10:00 a 13:00".
 
-Si la casa cambia el bloque "16:00–19:00" por "16:30–19:30", las solicitudes que ya existen no deberían moverse. La solicitud guarda el horario que el papá vio y aceptó. El id del bloque queda como referencia.
+### Turnos que pasan la medianoche
 
-## Varios salones (plan Casa Pro)
+Hoy las casas trabajan solo de día, pero el modelo lo permite desde el inicio para sumar salones nocturnos:
 
-El papá puede:
-- **Elegir el salón** (ej. "Salón Dinosaurios"), o
-- **Elegir "cualquiera disponible":** el sistema asigna el primero libre. Es parecido a como Cal.com reparte citas entre varias personas de un equipo.
+- **Si la hora de término es menor que la de inicio** (22:00 a 02:00), el turno termina al día siguiente. El panel lo muestra como "22:00 a 02:00 (+1 día)".
+- **El turno pertenece al día en que empieza:** el de 22:00 a 02:00 del sábado se configura y se ve en el sábado.
+- **La reserva guarda inicio y término con su fecha,** así que ese turno choca con un turno del domingo que empiece antes de las 02:00.
 
-En el MVP basta con elegir el salón. "Cualquiera disponible" puede venir después.
+## Arriendo por día
 
-## Cupo y capacidad son cosas distintas
+Ejemplo: SweetFood tiene un carro de hot dog y uno de algodones de azúcar. Hoy publica en Instagram los días libres del mes. Casi siempre hace 1 evento por día, y a veces cada carro va a un evento distinto. Lo normal es que pidan los dos carros, pero a veces piden uno solo.
 
-- **Cantidad** = cuántos salones o carritos hay. Es lo que define la disponibilidad.
-- **Capacidad** = cuántas personas caben (en el salón) o cuántas incluye (en el paquete). **No afecta la disponibilidad.** El formulario pide niños y adultos, y si se pasan de la capacidad se muestra un aviso, sin bloquear. La casa decide.
+- **Lo que se reserva es el día completo de un recurso.** El carro de hot dog el sábado 14.
+- **El negocio marca qué días de la semana trabaja.** Por defecto, todos. Los días que no puede los cierra con [fechas anuladas](#fechas-anuladas).
+- **El papá escribe la hora de su evento** (inicio y término). Es información para coordinar: no cambia la disponibilidad.
+- **Máximo 1 evento por día por recurso.** Si a SweetFood le sale un segundo evento el mismo día con el mismo carro, lo coordina por WhatsApp y lo anota desde el panel como **excepción**.
+- **El traslado y el montaje no los maneja la plataforma.** Como se reserva el día completo, no hace falta calcularlos: el negocio decide al confirmar.
+- **Cada recurso puede mostrar su precio** (informativo), para que el papá lo vea al elegir.
 
-## Paquetes y bloques
+La página reemplaza la publicación mensual de Instagram: los días libres salen solos de las reservas y las fechas anuladas.
 
-- **Lo que se reserva es el bloque.** El paquete describe qué incluye.
-- Si el paquete tiene **duración** (ej. 5 horas), al elegirlo solo se muestran los bloques de esa duración. Si no la tiene, sirve para cualquier bloque.
-- La casa indica si se puede reservar **solo el espacio**, sin paquete.
-- **Grupos de opciones:** cada paquete puede tener grupos como "Salados: elige 2 de [completos, pizza, papas fritas]", con mínimo y máximo, más un campo libre de temática. Ver [casos reales](05-casos-reales.md#7-opciones-a-elegir-dentro-del-paquete).
+## Fechas anuladas
 
-## Precios
+Sirven para los días que no siguen el horario semanal, en las dos formas de arrendar:
 
-En el MVP, los precios son **solo informativos y opcionales**: la casa los escribe en el bloque o en el paquete. FunPlace no calcula totales, recargos ni descuentos. Cada casa cambia sus precios por tipo de día, temporada o año, y eso no afecta la disponibilidad.
+- **Cerrar** una fecha o varias seguidas (vacaciones).
+- **Cambiar los turnos** de una fecha (solo en arriendo por turnos). Ejemplo: el 24 de diciembre, solo de 10:00 a 13:00.
+- **Aplicar a un recurso o a todo el negocio.**
+
+Los festivos son días normales. Si el negocio no trabaja un festivo, lo anula como cualquier otra fecha.
+
+## Bloquear un turno o un día
+
+Sirve para cerrar un turno o un día puntual de un recurso sin tocar el horario. Ejemplo: la casa tiene un evento privado. Lo bloqueado cuenta como ocupado, igual que una reserva confirmada.
+
+## Solicitud con varios recursos
+
+- **El papá marca uno o varios recursos:** ☑ Hot dog ☑ Algodones. Si el negocio tiene un solo recurso, no ve esta elección.
+- **Solo ve los turnos o días en que todos los recursos marcados están libres.**
+- **Envía una sola solicitud,** y el negocio la confirma o la rechaza completa.
+- **Cada recurso queda ocupado por separado.** Si piden los dos carros el sábado, ninguno se puede pedir ese día. Si piden solo el de hot dog, el de algodones sigue libre.
+- **Se guarda todo o nada.** Si en el mismo instante otro papá tomó uno de los recursos, la solicitud completa se rechaza con "este horario se acaba de ocupar".
+- **También sirve para arrendar dos salones juntos** en una casa.
+
+## Qué ve el papá
+
+Para cada recurso y cada fecha:
+
+1. **Lo que se arrienda ese día:**
+   - En arriendo por turnos: los turnos de la fecha anulada, si la hay, o si no los del horario semanal.
+   - En arriendo por día: el día, si el negocio trabaja ese día de la semana y no lo anuló.
+2. **Se quita lo que ya empezó:** los turnos de hoy que ya partieron. En arriendo por día no se muestra el día de hoy, porque se organiza con tiempo.
+3. **Se quita lo ocupado:** lo que se cruza con una reserva confirmada, con una pendiente vigente o con un bloqueo.
+
+En el calendario del mes, un día aparece disponible si tiene algo libre para los recursos marcados.
+
+**Pendiente vigente:** una solicitud sin confirmar, creada hace menos de 48 horas y que todavía no empieza. Ver [solicitudes pendientes](03-solicitudes-pendientes.md).
+
+No hay anticipación mínima ni máxima: si mañana está libre, se puede pedir.
+
+## La reserva
+
+- **Guarda** los recursos, la fecha y el horario reservado: una copia del turno o el día completo. En arriendo por día también guarda la hora del evento que escribió el papá.
+- **Cambiar el horario no mueve las reservas.** Si la casa cambia 14:00–16:00 por 14:00–17:00, la reserva de 14:00 a 16:00 sigue ocupando el salón, y el turno nuevo aparece ocupado porque se cruza con ella.
+- **Si una reserva queda fuera del horario nuevo**, se mantiene y el panel avisa.
+- **Estados:** pendiente, confirmada, rechazada, cancelada y vencida.
+- **Vencida:** una pendiente que cumplió 48 horas, o que llegó a su inicio, sin confirmarse. Deja de ocupar el recurso. El negocio todavía la puede confirmar si sigue libre.
+- **Las reservas anotadas por el negocio** (las que tomó por WhatsApp o Instagram) se guardan como confirmadas.
+
+## Lo que la plataforma no maneja
+
+| Tema | Cómo se resuelve |
+|---|---|
+| Llegar antes o irse después | Lo acuerdan el negocio y el papá |
+| Limpieza entre eventos | La casa deja espacio entre turnos |
+| Traslado y montaje | El negocio decide al confirmar |
+| Anticipación mínima o máxima | No hay |
+| Feriados | Son días normales; el negocio anula los que no trabaja |
+| Duración del evento | La define el turno, o el papá la informa en arriendo por día |
+| Paquetes, extras y precios | Van en el texto de la página y en el precio de cada recurso; el sistema no calcula totales |
+
+## Pantallas
+
+### Panel
+
+- **Recursos:** crear, nombrar y ordenar salones o carros, con su precio informativo.
+- **Horario de cada recurso:**
+  - Por turnos: días con interruptor, turnos y botones para agregar y copiar.
+  - Por día: días de la semana con interruptor.
+  - En los dos casos, las fechas anuladas abajo.
+- **Calendario:**
+  - Mes con colores por estado.
+  - Al tocar un día se ven los recursos con sus turnos (o el día) y su estado: libre, pendiente, vencida, confirmada o bloqueado.
+  - Acciones: bloquear, desbloquear, confirmar, rechazar, cancelar y anotar una reserva.
+- **Bandeja de solicitudes:** como la actual, más el botón de WhatsApp.
+
+### Página pública
+
+Recursos (si hay más de uno) → mes → turno o día libre → formulario.
+
+## Para después
+
+Mejoras que se suman si el piloto las pide:
+
+- **Más de 1 evento por día** en un mismo recurso (cupo por día).
+- **Recursos iguales con cantidad:** por ejemplo, 2 carros de hot dog idénticos, donde el papá elige cuántos quiere.
+- **Aviso de disponibilidad parcial:** "ese día solo está libre el carro de hot dog".
+- **Forma de arrendar por recurso:** una casa que arriende sus salones por turno y su quincho por día.
+- **Día completo en una casa:** arrendar dos turnos seguidos del mismo salón.
+- **Turnos alternativos:** 3 o 4 horas en el mismo horario, como Casa A.
+
+## Descartado
+
+| Opción | Por qué |
+|---|---|
+| Horas de inicio calculadas (horario + duración + cada cuánto parte un evento, como Cal.com) | Sirve para consultas, no para salones. Además deja huecos que nadie puede arrendar |
+| Hora libre con tiempo de traslado para servicios | SweetFood trabaja por días, y el traslado lo decide ella al confirmar |
+| Unidades iguales asignadas solas | Los carros de SweetFood son distintos y tienen precios distintos: son recursos que el papá elige |
+| Bloques con nombre que se asignan a los días (repo anterior) | Son dos pasos para lo mismo, y al editar los bloques se rompían las reservas |
+| Turnos que se cruzan el mismo día | Las casas no trabajan así: cada una elige qué turnos vende |
+| Minutos antes y después, anticipación, tabla de feriados, festivos como domingo | No los maneja la plataforma |
+
+## Registro de cambios
+
+| Fecha | Cambio |
+|---|---|
+| 2026-10-31 | Versión inicial: bloques fijos con cupo, cruces, inicio + duración, minutos antes y después, paquetes |
+| 2026-12-17 | Se reemplaza por **turnos por salón**: el turno se arrienda completo, horario por salón, fechas anuladas, sin anticipación ni feriados |
+| 2026-12-17 | **Recursos con arriendo por turnos o por día**, solicitud con varios recursos, caso SweetFood y turnos que pasan la medianoche (decidido). Lista de mejoras para después del piloto |

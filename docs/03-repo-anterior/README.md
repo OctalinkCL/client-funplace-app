@@ -76,7 +76,7 @@ Los riesgos 2, 3 y 4 se resuelven con la misma función que maneja las 48 horas.
 
 ## Decisiones tomadas
 
-- [x] **Modelo simple del repo para el piloto:** 1 bloque = 1 reserva, sin cruces y con cupo 1. Si dos bloques se cruzan, la casa bloquea el otro a mano al confirmar. La cantidad mayor a 1 queda para cuando entren los carritos.
+- [x] ~~**Modelo simple del repo para el piloto:** 1 bloque = 1 reserva, sin cruces y con cupo 1.~~ Reemplazado el 17 de diciembre de 2026 por [turnos por salón](../02-disponibilidad/02-modelo-para-funplace.md).
 - [x] **Una sola app con `/admin`.** El monorepo y `panel.funplace.cl` quedan para más adelante.
 - [x] Actualizados [02 · Disponibilidad](../02-disponibilidad/README.md) y el [alcance del MVP](../01-decisiones-base/02-alcance-mvp.md).
 
